@@ -1,0 +1,85 @@
+.repository-navigation-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: var(--base-size-40);
+  padding: 0;
+  border: 0;
+  border-radius: var(--brand-borderRadius-medium);
+  overflow: hidden;
+  background: transparent;
+  align-items: center;
+  color: var(--brand-color-text-default);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.repository-navigation-item::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: transparent;
+  content: "";
+  transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.repository-navigation-item:hover,
+.repository-navigation-item:focus,
+.repository-navigation-item:active {
+  text-decoration: none;
+}
+
+.repository-navigation-item:hover::before,
+.repository-navigation-item[data-active="true"]::before {
+  background: var(--brand-color-border-muted);
+}
+
+.repository-navigation-item:focus-visible {
+  outline: var(--brand-borderWidth-thick) solid var(--brand-color-focus);
+  outline-offset: var(--base-size-2);
+}
+
+.repository-navigation-item__icon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: var(--base-size-40);
+  height: var(--base-size-40);
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--brand-borderRadius-medium);
+}
+
+.repository-navigation-item__label {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--base-size-128) + var(--base-size-36) + var(--base-size-2));
+  min-width: 0;
+  flex: 0 0 auto;
+  overflow: hidden;
+  font-size: var(--brand-text-size-100);
+  font-variation-settings:
+    "wdth" 100,
+    "opsz" 0,
+    "ital" 0;
+  font-weight: var(--brand-text-weight-regular);
+  letter-spacing: 0;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.repository-navigation[data-collapsed="true"] .repository-navigation-item__label {
+  width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repository-navigation-item::before,
+  .repository-navigation-item__label {
+    transition: none;
+  }
+}

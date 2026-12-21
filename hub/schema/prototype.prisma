@@ -1,0 +1,50 @@
+model Prototype {
+  // ID columns
+  id             String  @id @default(uuid()) @db.Uuid
+  canvasId       Int     @unique @default(autoincrement()) @map("canvas_id")
+  repositoryId   String  @map("repository_id") @db.Uuid
+  authorId       String? @map("author_id") @db.Uuid
+  currentBuildId String? @map("current_build_id") @db.Uuid
+
+  // Relations
+  learningVerifications LearningReviewerVerification[]
+  learningReviewFeedback LearningReviewFeedback[]
+  repository    Repository              @relation(fields: [repositoryId], references: [id], onDelete: Restrict)
+  author        User?                   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  builds        Build[]                 @relation("PrototypeBuilds")
+  currentBuild  Build?                  @relation("CurrentPrototypeBuild", fields: [currentBuildId, id], references: [id, prototypeId], onDelete: Restrict)
+  introductions PrototypeIntroduction[]
+  reviewThreads ReviewThread[]
+  shareLinks    ShareLink[]
+  improvementNotes ImprovementNote[]
+
+  // Attribute columns
+  branchName               String    @map("branch_name") @db.VarChar(255)
+  name                     String?   @db.VarChar(255)
+  description              String?   @db.VarChar(500)
+  startPage                String?   @map("start_page") @db.VarChar(2048)
+  // Set whenever Hub saves a start page, including a clear, so `.prototype` imports never replace it.
+  startPageSetAt           DateTime? @map("start_page_set_at") @db.Timestamptz(3)
+  startPageImportError     String?   @map("start_page_import_error") @db.VarChar(500)
+  registeredAt             DateTime? @map("registered_at") @db.Timestamptz(3)
+  firstPublishedAt         DateTime? @map("first_published_at") @db.Timestamptz(3)
+  branchDeletedAt          DateTime? @map("branch_deleted_at") @db.Timestamptz(3)
+  retiredHeadSha           String?   @map("retired_head_sha") @db.VarChar(64)
+  branchHeadSha            String?   @map("branch_head_sha") @db.VarChar(64)
+  branchPresenceRevision   Int       @default(0) @map("branch_presence_revision")
+  branchIdentityStartedAt  DateTime? @map("branch_identity_started_at") @db.Timestamptz(3)
+  replica                  Boolean   @default(false)
+  // Creation time of the workflow run that last selected the current Build.
+  currentBuildRunCreatedAt DateTime? @map("current_build_run_created_at") @db.Timestamptz(3)
+  currentBuildRunId        BigInt?   @map("current_build_run_id")
+
+  // Timestamp columns
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([id, repositoryId])
+  @@index([repositoryId, registeredAt, id])
+  @@index([repositoryId, branchName, branchDeletedAt(sort: Desc), branchPresenceRevision(sort: Desc), id(sort: Desc)], map: "prototypes_branch_identity_idx")
+  @@index([authorId])
+  @@map("prototypes")
+}

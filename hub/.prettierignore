@@ -1,0 +1,16 @@
+/log
+.local
+.npm
+.storybook/instances
+.storybook/settings.json
+node_modules
+server/generated
+public
+dist
+storybook-static
+**/*.md
+client/features/install-replica-controls-bridge/bridge.js
+client/utils/prototype-controls/browser.js
+client/utils/prototype-controls/controls-shape.cjs
+.storybook/preview-fixtures/build-controls/controls.js
+../.github/extensions/replica-prototype/assets/**

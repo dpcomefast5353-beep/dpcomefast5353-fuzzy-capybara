@@ -1,0 +1,37 @@
+.share-links__empty {
+  padding: var(--hub-space-16) 0;
+}
+
+.share-links__empty-description {
+  margin: 0;
+  color: var(--hub-fg-muted);
+}
+
+.share-links__list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.share-links__internal,
+.share-links__external {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--hub-space-8);
+}
+
+.share-links__external {
+  padding-block-start: var(--hub-space-24);
+  border-top: 1px solid var(--hub-border-muted);
+}
+
+.share-links__group-description {
+  margin: 0;
+  color: var(--hub-fg-muted);
+}
+
+.share-links__external-warning {
+  margin-block-end: var(--hub-space-8);
+}

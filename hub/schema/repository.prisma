@@ -1,0 +1,54 @@
+model Repository {
+  // ID columns
+  id       String @id @default(uuid()) @db.Uuid
+  canvasId Int    @unique @default(autoincrement()) @map("canvas_id")
+
+  // Relations
+  evaluationSetting          RepositoryEvaluationSetting?
+  agentScreenshots           AgentScreenshot[]
+  learningEvaluationRuns     LearningEvaluationRun[]
+  learningScoreRequests      LearningScoreRequest[]
+  learningVerifications      LearningReviewerVerification[]
+  learningReviewFeedback     LearningReviewFeedback[]
+  learningUpdateRequests     LearningUpdateRequest[]
+  learningUpdateRuns         LearningUpdateRun[]
+  learningShares LearningShare[]
+  learningRuns                       LearningRun[]
+  learningActivityDays               LearningActivityDay[]
+  learningDecisionOperations         LearningDecisionOperation[]
+  decisionModelConfiguration         DecisionModelConfiguration?
+  decisionReviewSnapshot             DecisionReviewSnapshot?
+  decisionTrainingJobs               DecisionTrainingJob[]
+  decisionCandidates                 DecisionCandidate[]
+  decisionModelPromotions            DecisionModelPromotion[]
+  decisionBuildEvaluations           DecisionBuildEvaluation[]
+  decisionAgentEvaluations           DecisionAgentEvaluation[]
+  decisionRuntimeCopies              DecisionRuntimeCopy[]
+  decisionRuntimeDeletions           DecisionRuntimeDeletion[]
+  prototypes                         Prototype[]
+  branchHeadObservations             BranchHeadObservation[]
+  reviewThreads                      ReviewThread[]
+  accessGrants                       RepositoryAccessGrant[]
+  securityAudits                     SecurityAudit[]
+  canvasPairings                     CanvasPairing[]
+  canvasGrants                       CanvasGrant[]
+  analyticsEvents                    AnalyticsEvent[]
+  analyticsDestinations              AnalyticsDestination[]
+  analyticsState                     AnalyticsRepositoryState?
+  analyticsDestinationAuthorizations AnalyticsDestinationAuthorization[]
+  learningSetting                    RepositoryLearningSetting?
+  pickAndPolishNoteReceipts          PickAndPolishNoteReceipt[]
+
+  // Attribute columns
+  githubRepositoryId BigInt?   @unique @map("github_repository_id")
+  nameWithOwner      String    @map("name_with_owner") @db.VarChar(255)
+  defaultBranch      String    @map("default_branch") @db.VarChar(255)
+  localPath          String?   @unique @map("local_path") @db.VarChar(2048)
+  removedAt          DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  // Timestamp columns
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("repositories")
+}

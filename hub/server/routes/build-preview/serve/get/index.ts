@@ -1,0 +1,182 @@
+import type { RequestHandler } from "express"
+
+import {
+  LEGACY_PREVIEW_BRIDGE_PATHS,
+  PREVIEW_BRIDGE_PATH,
+} from "../../../../domains/build-preview/inject-preview-bridge/constants.ts"
+import { readBuildPreviewFile } from "../../../../domains/build-preview/read-build-preview-file/index.ts"
+import { readPreviewBuildId } from "../../../../domains/build-preview/read-preview-build-id/index.ts"
+import { readPreviewSession } from "../../../../domains/build-preview/read-preview-session/index.ts"
+import { readTemplateScreenshotPath } from "../../../../domains/build-preview/template-screenshot-path/index.ts"
+import { reserveBuildPreviewBytes } from "../../../../domains/build-preview/reserve-build-preview-bytes/index.ts"
+import { readSharePreviewSession } from "../../../../domains/public-sharing/read-share-preview-session/index.ts"
+import {
+  previewCookieName,
+  sharePreviewCookieName,
+} from "../../../../integrations/express/constants.ts"
+import { readCookie } from "../../../../integrations/express/read-cookie/index.ts"
+import { trackResponseReservations } from "../../../../integrations/express/track-response-reservations/index.ts"
+import type { BuildPreviewAuthorization, BuildPreviewRouteDependencies } from "../../types.ts"
+
+function setSecurityHeaders(
+  response: Parameters<RequestHandler>[1],
+  applicationOrigin: string,
+  sharedScreenshot: boolean,
+) {
+  response.removeHeader("X-Frame-Options")
+  response.setHeader(
+    "Content-Security-Policy",
+    [
+      "default-src 'self' data: blob:",
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' data:",
+      "connect-src 'self'",
+      `frame-ancestors ${applicationOrigin}`,
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join("; "),
+  )
+  response.setHeader(
+    "Cross-Origin-Resource-Policy",
+    sharedScreenshot ? "cross-origin" : "same-origin",
+  )
+  response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+  response.setHeader("Referrer-Policy", "no-referrer")
+  response.setHeader("X-Content-Type-Options", "nosniff")
+}
+
+export function get(
+  dependencies: BuildPreviewRouteDependencies,
+  authorizeRepository?: BuildPreviewAuthorization,
+): RequestHandler {
+  async function authorizePrivate(
+    session: NonNullable<ReturnType<typeof readPreviewSession>>,
+    buildId: string,
+  ) {
+    const target = await dependencies.findTargetById(buildId, session.t ? "template" : "preview")
+    return Boolean(
+      target?.repository &&
+      (await authorizeRepository?.(session.s, target.repository, Boolean(session.t))),
+    )
+  }
+
+  return async (request, response, next) => {
+    const reservations = trackResponseReservations(response, reserveBuildPreviewBytes)
+    try {
+      const buildId = readPreviewBuildId(request.get("host"), dependencies.previewBaseOrigin)
+      if (!buildId) {
+        next()
+        return
+      }
+      const sessionValue = readCookie(request, previewCookieName)
+      const authenticated = sessionValue
+        ? readPreviewSession(sessionValue, buildId, dependencies.encryptionKey)
+        : null
+      const shareValue = readCookie(request, sharePreviewCookieName)
+      const shareSession = shareValue
+        ? readSharePreviewSession(shareValue, buildId, dependencies.encryptionKey)
+        : null
+      const privateAuthorized = authenticated && (await authorizePrivate(authenticated, buildId))
+      const publicLink =
+        !privateAuthorized && shareSession && dependencies.readAvailableShareLink
+          ? await dependencies.readAvailableShareLink(shareSession.s, buildId)
+          : null
+      if (!privateAuthorized && !publicLink) {
+        response.status(404).end()
+        return
+      }
+      const templateScreenshot = readTemplateScreenshotPath(request.path)
+      if (
+        templateScreenshot &&
+        templateScreenshot !== "screenshots/desktop.png" &&
+        !(privateAuthorized && authenticated && authenticated.t)
+      ) {
+        response.status(404).end()
+        return
+      }
+      const screenshot =
+        templateScreenshot ||
+        request.path === "/__replica/screenshots/desktop.png" ||
+        request.path === "/__replica/screenshots/narrow.png"
+      setSecurityHeaders(
+        response,
+        dependencies.applicationOrigin,
+        Boolean(privateAuthorized && screenshot),
+      )
+
+      if (
+        request.path === PREVIEW_BRIDGE_PATH ||
+        LEGACY_PREVIEW_BRIDGE_PATHS.includes(request.path)
+      ) {
+        const reviewSource = (dependencies.reviewBridgeSource ?? "")
+          .replace('"__REPLICA_HUB_ORIGIN__"', JSON.stringify(dependencies.applicationOrigin))
+          .replace(
+            '"__REPLICA_REVIEW_ENABLED__"',
+            JSON.stringify(String(Boolean(privateAuthorized && authenticated && !authenticated.t))),
+          )
+        const source = `${reviewSource}\n${dependencies.bridgeSource};ReplicaHostedPreviewBridge.installHostedBridge(${JSON.stringify(dependencies.applicationOrigin)});`
+        // The source varies with the viewer's session, so a cached copy could outlive it.
+        response.setHeader("Cache-Control", "private, no-store")
+        response.type("text/javascript").send(source)
+        return
+      }
+
+      const file = await readBuildPreviewFile(
+        {
+          acceptsHtml: Boolean(request.accepts("html")),
+          buildId,
+          distOnly: publicLink?.hosted,
+          ifNoneMatch: request.get("if-none-match"),
+          reportMount: Boolean(privateAuthorized),
+          requestPath: request.path,
+        },
+        {
+          ...dependencies,
+          reserveBytes: reservations.reserve,
+        },
+      )
+      if (response.destroyed) return
+      if (file.status === "not-found" || file.status === "unavailable") {
+        response.status(file.status === "not-found" ? 404 : 503).end()
+        return
+      }
+      if (
+        !privateAuthorized &&
+        shareSession &&
+        (!dependencies.readAvailableShareLink ||
+          !(await dependencies.readAvailableShareLink(shareSession.s, buildId)))
+      ) {
+        response.status(404).end()
+        return
+      }
+      if (
+        privateAuthorized &&
+        (!authenticated || !(await authorizePrivate(authenticated, buildId)))
+      ) {
+        response.status(404).end()
+        return
+      }
+      response.setHeader(
+        "Cache-Control",
+        publicLink || (templateScreenshot && authenticated && authenticated.t)
+          ? "private, no-store"
+          : // Browsers revalidate every file, so a revoked viewer cannot keep reading cached copies.
+            "private, no-cache",
+      )
+      if (file.etag) response.setHeader("ETag", file.etag)
+      if (file.status === "not-modified") {
+        response.status(304).end()
+        return
+      }
+      response.setHeader("Content-Type", file.contentType)
+      // send() keeps an ETag set above, otherwise derives one, and answers a fresh request with 304.
+      response.send(Buffer.from(file.bytes.buffer, file.bytes.byteOffset, file.bytes.byteLength))
+    } catch (error) {
+      next(error)
+    } finally {
+      reservations.settle()
+    }
+  }
+}

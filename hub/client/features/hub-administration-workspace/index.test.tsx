@@ -1,0 +1,70 @@
+import { fireEvent, render, screen } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { hubAdministrationWorkspaceData } from "@/storybook/fixtures/hub-administration"
+
+import { HubAdministrationWorkspace } from "."
+
+describe("HubAdministrationWorkspace()", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+  })
+
+  it.each([false, true])(
+    "uses repository navigation and a lower Settings link without scope headings, collapsed %s",
+    (collapsed) => {
+      const { container } = render(
+        <HubAdministrationWorkspace
+          data={hubAdministrationWorkspaceData}
+          defaultNavigationCollapsed={collapsed}
+        >
+          Deployment content
+        </HubAdministrationWorkspace>,
+      )
+      expect(screen.queryByText("Replica Hub")).not.toBeInTheDocument()
+      expect(screen.queryByText("Hub administration")).not.toBeInTheDocument()
+      expect(screen.getByRole("navigation", { name: "Security and settings" })).toContainElement(
+        screen.getByRole("link", { name: "Settings" }),
+      )
+      expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page")
+      expect(screen.queryByRole("link", { name: "Hub administrators" })).not.toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /Choose repository/ })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Account menu for @octocat" })).toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole("button", { name: collapsed ? "Expand sidebar" : "Collapse sidebar" }),
+      )
+      expect(container.querySelector("main")).toHaveAttribute(
+        "data-navigation-collapsed",
+        String(!collapsed),
+      )
+    },
+  )
+
+  it("omits repository controls for an administrator without repositories", () => {
+    render(
+      <HubAdministrationWorkspace
+        data={{
+          ...hubAdministrationWorkspaceData,
+          repository: null,
+          securityAuditPath: "/settings/audit?scope=hub",
+        }}
+      >
+        Deployment content
+      </HubAdministrationWorkspace>,
+    )
+    expect(screen.queryByRole("button", { name: /Choose repository/ })).not.toBeInTheDocument()
+    expect(screen.getByText("No repository selected")).toBeVisible()
+    expect(screen.getByRole("link", { name: "Prototypes" })).toHaveAttribute(
+      "href",
+      "/repositories",
+    )
+    expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument()
+  })
+})

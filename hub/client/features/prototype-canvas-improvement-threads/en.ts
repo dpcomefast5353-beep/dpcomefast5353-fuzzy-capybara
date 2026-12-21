@@ -1,0 +1,73 @@
+import { reviewCommentsCopy } from "@utils/review-comment/en"
+
+export const copy = {
+  title: "Pick & polish",
+  point: (id: number) => `Open improvement ${id}`,
+  close: "Close improvements",
+  open: "Open improvements",
+  conversation: "Improvement",
+  back: "Close improvement",
+  copilot: "Copilot",
+  markResolved: "Mark as resolved",
+  resolveAll: "Mark all as resolved",
+  resolveReady: (count: number) => `Resolve all ready to review (${count})`,
+  moreActions: "Actions for all notes",
+  fixSelected: "Fix selected",
+  fixNow: "Fix now",
+  select: (body: string) => `Select note: ${body}`,
+  selected: (count: number) => `${count} selected`,
+  selection: "Selected notes",
+  selectedActions: "Actions for selected notes",
+  clearSelection: "clear selection",
+  retry: "Retry",
+  returnToActive: "Return to active",
+  interruptedTitle: "Fix was interrupted",
+  interruptedBody: (count: number) =>
+    `${count === 1 ? "1 note was" : `${count} notes were`} not fixed because the Copilot turn stopped. Resume sends ${count === 1 ? "it" : "them"} to Copilot again.`,
+  resume: "Resume",
+  followUps: (count: number) => `${count} ${count === 1 ? "follow-up" : "follow-ups"}`,
+  actions: "Improvement actions",
+  ready: "Ready to review",
+  openStatus: "Open",
+  changedIdentity:
+    "The prototype branch or user changed. Close this dialog and reload before making changes.",
+  targetUnavailable:
+    "The saved target is not visible on this page. The conversation is shown beside the preview.",
+  removed:
+    "This improvement is no longer available. Close this dialog to return to the remaining improvements.",
+  workStatus: (status: string) =>
+    ({
+      open: "Open",
+      sent: "In progress",
+      ready: "Ready to review",
+      blocked: "Blocked",
+      resolved: "Resolved",
+    })[status] ?? status,
+  filter: "Filter improvement notes",
+  allActive: "Active notes",
+  empty: "No improvements in this view.",
+  resolved: "Resolved",
+  resolve: "Resolved",
+  fix: "Fix all",
+  simulate: (count: number) => `Fix all, ${count} pending ${count === 1 ? "request" : "requests"}`,
+  added: "Follow-up added.",
+  delete: "Delete improvement",
+  deleteTitle: "Delete this improvement?",
+  deleteSelectedTitle: "Delete selected notes?",
+  deleteSelectedBody: (count: number) =>
+    `This permanently deletes ${count} selected ${count === 1 ? "note" : "notes"}.`,
+  deleteAll: "Delete all",
+  deleteAllTitle: "Delete all resolved improvements?",
+  deleteAllBody: (count: number) =>
+    `This permanently deletes ${count} resolved ${count === 1 ? "improvement" : "improvements"}.`,
+  comments: {
+    ...reviewCommentsCopy,
+    replyLabel: "Follow-up",
+    replyPlaceholder: "Request a follow-up change",
+    replySubmitLabel: "Add follow-up",
+    replySubmitTooltipMacLabel: "Add follow-up (⌘Enter)",
+    replySubmitTooltipOtherLabel: "Add follow-up (Ctrl+Enter)",
+    replyErrorLabel: "The follow-up could not be added.",
+    threadDiscardPromptLabel: "Your unsaved follow-up will be lost.",
+  },
+}

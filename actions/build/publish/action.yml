@@ -1,0 +1,49 @@
+name: Replica publish
+description: Package static prototype output built by earlier steps and upload it as replica-build-v1, without npm or a browser
+
+inputs:
+  base-path:
+    description: Canonical private preview mount the application was compiled for
+    required: false
+    default: /
+  output-directory:
+    description: Workspace-relative directory containing the static website and index.html
+    required: false
+    default: dist
+
+runs:
+  using: composite
+  steps:
+    - name: Use Node.js 24
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+
+    - name: Check checkout credentials
+      run: node "$GITHUB_ACTION_PATH/../scripts/validate-checkout/index.mjs" --root "$GITHUB_WORKSPACE"
+      shell: bash
+
+    - name: Prepare static output in runner temporary storage
+      env:
+        REPLICA_OUTPUT_DIRECTORY: ${{ inputs.output-directory }}
+        REPLICA_BASE_PATH: ${{ inputs.base-path }}
+      run: |
+        node "$GITHUB_ACTION_PATH/../scripts/prepare-build-output/index.mjs" \
+          --root "$GITHUB_WORKSPACE" \
+          --output-directory "$REPLICA_OUTPUT_DIRECTORY" \
+          --output "$RUNNER_TEMP/replica-build-root" \
+          --base-path "$REPLICA_BASE_PATH"
+      shell: bash
+
+    - name: Create Replica dist package
+      run: node "$GITHUB_ACTION_PATH/../scripts/create-dist-package/index.mjs" --root "$RUNNER_TEMP/replica-build-root" --config-root "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/replica-build-v1"
+      shell: bash
+
+    - name: Upload Replica dist package
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: replica-build-v1
+        path: ${{ runner.temp }}/replica-build-v1/
+        if-no-files-found: error
+        retention-days: 3
+        include-hidden-files: true

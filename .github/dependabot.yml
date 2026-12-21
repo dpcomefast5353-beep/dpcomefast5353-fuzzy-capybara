@@ -1,0 +1,72 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/hub"
+      - "/actions/build"
+      - "/starters/minimal"
+      - "/starters/coreai"
+      - "/scripts"
+      - "/infrastructure"
+      - "/packages/learning"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      development-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      production-dependencies:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/actions/build"
+      - "/actions/build/publish"
+      - "/actions/build/screenshots"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        group-by: dependency-name
+  - package-ecosystem: docker
+    directories:
+      - "/hub"
+      - "/hub/.devcontainer"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: terraform
+    directories:
+      - "/infrastructure/azure"
+      - "/infrastructure/azure/foundation"
+      - "/infrastructure/azure/private-preview"
+      - "/infrastructure/azure/provision"
+      - "/infrastructure/azure/public-share"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      terraform-providers:
+        patterns:
+          - "*"
+        group-by: dependency-name
+  - package-ecosystem: pip
+    directory: "/packages/learning/environments/brand-check"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

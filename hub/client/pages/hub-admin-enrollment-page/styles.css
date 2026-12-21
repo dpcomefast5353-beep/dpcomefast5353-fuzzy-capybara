@@ -1,0 +1,4 @@
+.administrator-enrollment__form {
+  display: grid;
+  gap: var(--hub-space-16);
+}

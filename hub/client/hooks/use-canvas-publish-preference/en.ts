@@ -1,0 +1,20 @@
+export const publishChangesCopy = {
+  title: "Publish uncommitted changes?",
+  description: "Your uncommitted changes won't be included if you publish without committing.",
+  checkFailedTitle: "Could not check local changes",
+  checkFailed: "Git could not check local changes.",
+  retryCheck: "Retry check",
+  commit: "Commit changes & publish",
+  committed: "Publish without committing",
+  close: "Close publishing dialog",
+  changedFiles: "Uncommitted changes",
+  moreChanges: (count: number) => `${count} more`,
+  localSkills: (count: number) =>
+    `${count} local agent skill ${count === 1 ? "file stays" : "files stay"} uncommitted.`,
+  remember: "Always commit changes before publishing for this prototype",
+  settings: "Settings",
+  alwaysCommit: "Always commit changes before publishing",
+  retrySettings: "Retry settings",
+  preferenceTargetChanged: "The checkout changed. Refresh Settings and try again.",
+  invalidPreference: "Publishing settings returned an invalid response. Retry settings.",
+}
