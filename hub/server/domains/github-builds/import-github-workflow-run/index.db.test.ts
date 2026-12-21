@@ -112,7 +112,7 @@ async function createFixture() {
   const packages = new Map<string, Buffer>()
   const workflowPaths = [".github/workflows/replica.yml"]
   const hooks: { beforeDownload?: (id: number) => Promise<void> } = {}
-  const client = {
+  const client = {dpcomefast5353
     getBuildWorkflowPaths: () => Promise.resolve([...workflowPaths]),
     getWorkflowRun: (): Promise<GitHubWorkflowRun | null> => Promise.resolve({ ...run }),
     getCommitAuthor: vi
